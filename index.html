@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Password Strength Tester</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>Password Strength Tester</h1>
+  
+  <form>
+    <label for="username">Username:</label>
+    <input type="text" id="username" />
+
+    <label for="password">Password:</label>
+    <div style="display: flex; align-items: center;">
+      <input type="password" id="password" />
+      <button type="button" class="show" onclick="togglePassword()">SHOW</button>
+    </div>
+
+    <div id="strength" class="feedback"></div>
+    <ul id="suggestions"></ul>
+  </form>
+
+  <script>
+    const passwordInput = document.getElementById("password");
+    const usernameInput = document.getElementById("username");
+    const strengthDiv = document.getElementById("strength");
+    const suggestionsUl = document.getElementById("suggestions");
+
+    function togglePassword() {
+      passwordInput.type = passwordInput.type === "password" ? "text" : "password";
+    }
+
+    passwordInput.addEventListener("input", async () => {
+      try {
+        const response = await fetch("http://localhost:8000/api/validate-password", {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            username: usernameInput.value,
+            password: passwordInput.value
+          })
+        });
+        
+        if (!response.ok) throw new Error('Network response was not ok');
+        
+        const data = await response.json();
+        strengthDiv.textContent = `Strength: ${data.final_strength} (Score: ${data.zxcvbn_score}/4)`;
+        strengthDiv.className = "feedback " + data.final_strength.toLowerCase().replace(" ", "-");
+        suggestionsUl.innerHTML = "";
+        data.suggestions.forEach(s => {
+          const li = document.createElement("li");
+          li.textContent = s;
+          suggestionsUl.appendChild(li);
+        });
+      } catch (error) {
+        console.error('Error:', error);
+        strengthDiv.textContent = "Error checking password strength";
+      }
+    });
+  </script>
+</body>
+</html>
